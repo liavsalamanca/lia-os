@@ -75,6 +75,19 @@ function FieldControl({ field, register, control: formControl, errors, snapshot,
         ))}
       </select>
     );
+  } else if (field.type === 'task') {
+    // Se ofrecen las pendientes; una ya elegida se conserva aunque esté hecha.
+    const tasks = snapshot.tasks.filter((t) => t.status !== 'Hecho' || t.id === value);
+    control = (
+      <select className="control" {...shared}>
+        <option value="">Ninguna</option>
+        {tasks.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.title}
+          </option>
+        ))}
+      </select>
+    );
   } else if (field.type === 'number') {
     control = <input type="number" min={0} step="any" inputMode="decimal" className="control" {...shared} />;
   } else {

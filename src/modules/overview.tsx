@@ -5,6 +5,7 @@ import { getStore, useData } from '../app/store';
 import { useUI } from '../app/ui';
 import { Button, Chip, EmptyState, Metrics, Progress, Row, RowBody, Section, TextLink } from '../design';
 import { upcoming } from '../domain/agenda';
+import { isWaiting } from '../domain/hub';
 import { formatDate, formatLongDate, todayISO } from '../domain/dates';
 import { formatCOP, monthSummary } from '../domain/finance';
 import { isDone } from '../domain/habits';
@@ -24,6 +25,7 @@ export default function Overview() {
   const { openForm, attempt } = useUI();
   const navigate = useNavigate();
   const complete = useCompleteTask();
+  const waitingAgents = data.agents.filter(isWaiting).length;
   const today = todayISO(data.settings.timezone);
   const open = data.tasks.filter((t) => t.status !== 'Hecho');
   const next = [...open].sort(byText((t) => t.due)).slice(0, 5);
@@ -42,6 +44,22 @@ export default function Overview() {
           <Plus size={16} aria-hidden /> Capturar una tarea
         </Button>
       </header>
+
+      {waitingAgents > 0 && (
+        <button
+          type="button"
+          onClick={() => navigate('/hub')}
+          className="mb-8 flex w-full items-center justify-between gap-3 rounded-lg border border-warn/40 bg-surface px-4 py-3 text-left hover:bg-wine-soft"
+        >
+          <span>
+            <span className="font-medium">
+              {waitingAgents === 1 ? '1 gatito te espera' : `${waitingAgents} gatitos te esperan`} en la sala de juntas
+            </span>
+            <span className="block text-[13px] text-muted">Necesitan tu permiso o tu respuesta.</span>
+          </span>
+          <span className="text-[13px] font-medium whitespace-nowrap text-wine">Ir al Hub →</span>
+        </button>
+      )}
 
       <Metrics
         items={[

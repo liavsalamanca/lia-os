@@ -77,6 +77,8 @@ export const schemas = {
   castings: record({ brand: text, type: text, date: text, status: text, feeCOP: amount, notes: text }),
   sources: record({ title: text, author: text, status: text, link: text, insight: text }),
   journal: record({ title: text, date: text, mood: text, entry: text }),
+  /** Gatitos del Hub: cada uno representa una tarea que un agente trabaja en Claude Duet. */
+  agents: record({ name: text, project: text, zone: text, status: text, duetUrl: text, request: text, projectId: text, taskId: text, notes: text }),
 };
 
 export type Collection = keyof typeof schemas;
@@ -87,6 +89,7 @@ export type Project = RecordOf<'projects'>;
 export type Habit = RecordOf<'habits'>;
 export type Transaction = RecordOf<'transactions'>;
 export type Order = RecordOf<'orders'>;
+export type Agent = RecordOf<'agents'>;
 
 export const COLLECTIONS = Object.keys(schemas) as Collection[];
 

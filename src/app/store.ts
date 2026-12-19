@@ -6,6 +6,7 @@ import { emptySnapshot, type Collection, type RecordOf, type Settings, type Snap
 import { timeOf } from '../data/sync/plan';
 import { todayISO } from '../domain/dates';
 import { toggleHabitDate } from '../domain/habits';
+import { HUB_TEMPLATES, WORKING } from '../domain/hub';
 import { completionPatch, DONE } from '../domain/tasks';
 import { projectTemplates, habitTemplates } from '../domain/templates';
 
@@ -72,15 +73,33 @@ export class Store {
     const record = (existing
       ? { ...existing, ...values, updatedAt: now }
       : { ...values, id: crypto.randomUUID(), createdAt: now, updatedAt: now }) as RecordOf<C>;
-    const next = existing ? list.map((r) => (r.id === existing.id ? record : r)) : [record, ...list];
-    const updated = { ...this.snapshot, [collection]: next };
     if (instant) {
-      await this.commit(updated, () => this.repo.putRecord(collection, record));
+      this.set(this.withRecord(collection, record));
+      try {
+        await this.repo.putRecord(collection, record);
+      } catch (error) {
+        // Se revierte solo este registro: otros cambios hechos mientras tanto se conservan.
+        this.set(existing ? this.withRecord(collection, existing) : this.withoutRecord(collection, record.id));
+        throw error;
+      }
+      this.channel?.postMessage('changed');
+      this.onLocalChange?.();
     } else {
       await this.repo.putRecord(collection, record);
-      this.changed(updated);
+      // Sobre el estado actual, no el de antes de guardar: otro cambio pudo llegar durante la escritura.
+      this.changed(this.withRecord(collection, record));
     }
     return record;
+  }
+
+  private withRecord<C extends Collection>(collection: C, record: RecordOf<C>): Snapshot {
+    const list = this.snapshot[collection] as RecordOf<C>[];
+    const next = list.some((r) => r.id === record.id) ? list.map((r) => (r.id === record.id ? record : r)) : [record, ...list];
+    return { ...this.snapshot, [collection]: next };
+  }
+
+  private withoutRecord(collection: Collection, id: string): Snapshot {
+    return { ...this.snapshot, [collection]: (this.snapshot[collection] as { id: string }[]).filter((r) => r.id !== id) } as Snapshot;
   }
 
   async deleteRecord(collection: Collection, id: string) {
@@ -167,6 +186,22 @@ export class Store {
 
   backupBeforeLinking() {
     return this.repo.addBackup('Antes de conectar la nube', this.snapshot);
+  }
+
+  /** Los proyectos abiertos en Claude Duet, sin duplicar los que ya existen. */
+  async addHubTemplates() {
+    let added = 0;
+    for (const t of HUB_TEMPLATES) {
+      if (this.snapshot.agents.some((a) => a.project === t.project)) continue;
+      await this.saveRecord('agents', { ...t, status: WORKING, duetUrl: '', request: '', projectId: '', taskId: '', notes: '' });
+      added++;
+    }
+    return added;
+  }
+
+  /** Lia resolvió lo que pedía: vuelve a su zona a trabajar. */
+  async resolveAgent(id: string) {
+    await this.saveRecord('agents', { status: WORKING, request: '' }, id, { instant: true });
   }
 
   async addTemplates() {

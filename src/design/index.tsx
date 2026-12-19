@@ -84,10 +84,10 @@ export function RowBody({ title, sub, strike = false }: { title: ReactNode; sub?
 }
 
 const TONES: [RegExp, string][] = [
-  [/hecho|complet|pagado|public|confirmado|entregado|finalizado|citada/i, 'text-ok border-ok/40'],
+  [/hecho|complet|pagado|public|confirmado|entregado|finalizado|citada|terminado/i, 'text-ok border-ok/40'],
   [/cancel|descartado/i, 'text-danger border-danger/40'],
-  [/pend|idea|alta|cotiz|por leer|revisar/i, 'text-warn border-warn/40'],
-  [/curso|progreso|producción|tránsito|leyendo/i, 'text-wine border-wine/40'],
+  [/pend|idea|alta|cotiz|por leer|revisar|necesita/i, 'text-warn border-warn/40'],
+  [/curso|progreso|producción|tránsito|leyendo|trabajando/i, 'text-wine border-wine/40'],
 ];
 
 export function Chip({ children }: { children: string }) {

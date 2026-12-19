@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Collection, Settings } from '../data/schema';
+import { isWaiting, STATUSES, WORKING, ZONES } from '../domain/hub';
 import { RECURRENCES } from '../domain/tasks';
 import { safeUrl } from '../domain/url';
 
@@ -8,7 +9,7 @@ export const AREAS = ['Personal', 'Taikinsa', 'Encargos USA', 'Mariè', 'Dans Li
 export type FieldDef = {
   name: string;
   label: string;
-  type?: 'text' | 'textarea' | 'select' | 'date' | 'time' | 'number' | 'url' | 'project' | 'tags' | 'subtasks' | 'dependencies';
+  type?: 'text' | 'textarea' | 'select' | 'date' | 'time' | 'number' | 'url' | 'project' | 'task' | 'tags' | 'subtasks' | 'dependencies';
   options?: string[];
   /** Opción inicial que guarda un texto vacío. */
   emptyOption?: string;
@@ -197,6 +198,23 @@ export const collections: Record<Collection, CollectionDef> = {
       { name: 'link', label: 'URL de la fuente', type: 'url', wide: true },
       { name: 'insight', label: 'Ideas clave y citas bibliográficas', type: 'textarea', wide: true },
     ],
+  },
+  agents: {
+    label: 'gatito',
+    feminine: false,
+    route: '/hub',
+    fields: [
+      { name: 'name', label: 'Nombre del gatito', required: true },
+      { name: 'zone', label: 'Zona de juego', type: 'select', options: [...ZONES], default: 'General' },
+      { name: 'project', label: '¿En qué trabaja?', required: true, wide: true },
+      { name: 'duetUrl', label: 'Enlace de la tarea en Claude Duet', type: 'url', wide: true, hint: 'En Duet, copia el enlace de la tarea y pégalo aquí.' },
+      { name: 'status', label: 'Estado', type: 'select', options: STATUSES, default: WORKING },
+      { name: 'request', label: '¿Qué necesita de ti?', type: 'textarea', wide: true, hint: 'Lo que verás en la sala de juntas.' },
+      { name: 'projectId', label: 'Proyecto de LIA OS (para ver el avance)', type: 'project' },
+      { name: 'taskId', label: 'O una tarea de LIA OS', type: 'task' },
+      { ...notes, label: 'Notas' },
+    ],
+    check: (v) => (isWaiting({ status: String(v.status ?? '') }) && !String(v.request ?? '').trim() ? { field: 'request', message: 'Escribe qué necesita, para verlo en la sala de juntas.' } : null),
   },
   journal: {
     label: 'entrada',

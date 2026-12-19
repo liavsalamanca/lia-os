@@ -145,3 +145,60 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Gatitos del Hub: solo se mueven si el sistema no pide reducir el movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+  .cat-tail {
+    transform-box: fill-box;
+    transform-origin: 0% 100%;
+    animation: cat-tail 2.4s ease-in-out infinite;
+  }
+  .cat-paw {
+    animation: cat-paw 0.5s ease-in-out infinite alternate;
+  }
+  .cat-paw-late {
+    animation-delay: 0.25s;
+  }
+  .cat-bob {
+    animation: cat-bob 3s ease-in-out infinite;
+  }
+  .cat-zz {
+    animation: cat-zz 2.5s ease-in-out infinite;
+  }
+  .cat-alert {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cat-alert 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes cat-tail {
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+
+@keyframes cat-paw {
+  to {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes cat-bob {
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes cat-zz {
+  50% {
+    opacity: 0.2;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes cat-alert {
+  50% {
+    transform: scale(1.12);
+  }
+}
