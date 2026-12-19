@@ -153,11 +153,20 @@
     transform-origin: 0% 100%;
     animation: cat-tail 2.4s ease-in-out infinite;
   }
+  /* Tecleo frenético: rápido, con la otra pata a contratiempo. */
   .cat-paw {
-    animation: cat-paw 0.5s ease-in-out infinite alternate;
+    animation: cat-paw 0.16s ease-in-out infinite alternate;
   }
   .cat-paw-late {
-    animation-delay: 0.25s;
+    animation-delay: 0.08s;
+  }
+  .cat-star {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cat-star 1.4s ease-in-out infinite;
+  }
+  .cat-star-late {
+    animation-delay: 0.7s;
   }
   .cat-bob {
     animation: cat-bob 3s ease-in-out infinite;
@@ -180,7 +189,14 @@
 
 @keyframes cat-paw {
   to {
-    transform: translateY(-2.5px);
+    transform: translate(-1px, -3px);
+  }
+}
+
+@keyframes cat-star {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.6) rotate(20deg);
   }
 }
 

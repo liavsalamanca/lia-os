@@ -1,17 +1,19 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { Zone } from '../domain/hub';
 
-/** Pelajes tranquilos que se leen bien en modo claro y oscuro. */
-const FURS = [
-  { body: '#c98b55', dark: '#a86c3c' },
-  { body: '#9a9a9e', dark: '#77777c' },
-  { body: '#3b3436', dark: '#241f21' },
-  { body: '#efe6d8', dark: '#a8977c' },
-  { body: '#d9894a', dark: '#b46a31' },
-  { body: '#b9a089', dark: '#957d67' },
+export type Fur = { base: string; shade: string; stripe: string; chest: string };
+
+/** Pelajes de gatito atigrado, crema, gris, negro y canela; se leen bien en modo claro y oscuro. */
+const FURS: Fur[] = [
+  { base: '#e9a96a', shade: '#c98447', stripe: '#b8672f', chest: '#fffaf2' },
+  { base: '#bdbcc2', shade: '#96959d', stripe: '#77767e', chest: '#fbfbfd' },
+  { base: '#4b4346', shade: '#332d2f', stripe: '#3c3538', chest: '#f4efe9' },
+  { base: '#f2e3cc', shade: '#d9c3a2', stripe: '#c7a679', chest: '#fffdf8' },
+  { base: '#cfa585', shade: '#ab8161', stripe: '#86613f', chest: '#fff8f0' },
+  { base: '#f0c08e', shade: '#d79b62', stripe: '#c27c3f', chest: '#fffaf2' },
 ];
 
-export function furFor(id: string) {
+export function furFor(id: string): Fur {
   let hash = 0;
   for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
   return FURS[hash % FURS.length]!;
@@ -21,81 +23,167 @@ export type Mood = 'working' | 'paused' | 'done' | 'waiting';
 
 const SAGE = '#8a9a7b';
 const GOLD = '#c8a46a';
+const STAR = '#f2c14e';
+const LINE = '#5b3d31';
 const INK = 'var(--ink)';
 const WINE = 'var(--wine)';
 const ROSE = 'var(--rose)';
 const PAPER = 'var(--surface)';
 
-function Eyes({ mood }: { mood: Mood }) {
-  if (mood === 'paused') {
+/** Estrella de cuatro puntas, como un destello. */
+const sparkle = (x: number, y: number, r: number) => `M${x} ${y - r} Q${x + r * 0.18} ${y - r * 0.18} ${x + r} ${y} Q${x + r * 0.18} ${y + r * 0.18} ${x} ${y + r} Q${x - r * 0.18} ${y + r * 0.18} ${x - r} ${y} Q${x - r * 0.18} ${y - r * 0.18} ${x} ${y - r} Z`;
+
+function Face({ mood }: { mood: Mood }) {
+  const eyes = { left: 95, right: 112, y: 66 };
+  if (mood === 'paused' || mood === 'done') {
+    // Dormido: arcos hacia abajo. Contento: hacia arriba.
+    const d = mood === 'paused' ? 'q4 3 8 0' : 'q4 -4 8 0';
     return (
-      <g stroke={INK} strokeWidth="1.6" fill="none" strokeLinecap="round">
-        <path d="M91 69 q3 2 6 0" />
-        <path d="M103 69 q3 2 6 0" />
+      <g stroke={LINE} strokeWidth="1.8" fill="none" strokeLinecap="round">
+        <path d={`M${eyes.left - 4} ${eyes.y} ${d}`} />
+        <path d={`M${eyes.right - 4} ${eyes.y} ${d}`} />
       </g>
     );
   }
-  if (mood === 'done') {
-    return (
-      <g stroke={INK} strokeWidth="1.6" fill="none" strokeLinecap="round">
-        <path d="M91 70 q3 -3 6 0" />
-        <path d="M103 70 q3 -3 6 0" />
-      </g>
-    );
-  }
+  // Trabajando mira concentrado a la pantalla; esperando, hacia arriba.
+  const look = mood === 'waiting' ? { x: 0, y: -1.2 } : { x: -1, y: 0.6 };
   return (
-    <g fill={INK}>
-      <ellipse cx="94" cy="69" rx="2" ry="2.6" />
-      <ellipse cx="106" cy="69" rx="2" ry="2.6" />
+    <g>
+      {[eyes.left, eyes.right].map((cx) => (
+        <g key={cx}>
+          <circle cx={cx + look.x} cy={eyes.y + look.y} r="4.8" fill="#3a2a24" />
+          <circle cx={cx + look.x - 1.6} cy={eyes.y + look.y - 1.8} r="1.6" fill="#fff" />
+          <circle cx={cx + look.x + 1.4} cy={eyes.y + look.y + 1.5} r="0.7" fill="#fff" opacity="0.8" />
+        </g>
+      ))}
+      {mood === 'working' && (
+        <g stroke={LINE} strokeWidth="1.6" strokeLinecap="round">
+          <path d="M89 57.5 L98 59.5" />
+          <path d="M118 57.5 L109 59.5" />
+        </g>
+      )}
     </g>
   );
 }
 
-/** Gatito sentado. Trabajando teclea en su portátil; en pausa duerme; terminado sonríe. */
-export function Cat({ fur, mood, x = 0, y = 0, scale = 1 }: { fur: { body: string; dark: string }; mood: Mood; x?: number; y?: number; scale?: number }) {
+/**
+ * Gatito al estilo ilustración tierna: cabeza grande, rayas, gafas redondas.
+ * Trabajando teclea tan rápido que las patas se ven borrosas; en pausa
+ * duerme; terminado sonríe; esperando mira hacia arriba.
+ */
+export function Cat({ fur, mood, x = 0, y = 0, scale = 1 }: { fur: Fur; mood: Mood; x?: number; y?: number; scale?: number }) {
+  const id = useId().replace(/:/g, '');
   const working = mood === 'working';
+  const laptop = mood !== 'waiting';
   return (
     // La animación usa transform de CSS, que reemplazaría al atributo: van en grupos distintos.
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <defs>
+        <radialGradient id={`fur-${id}`} cx="38%" cy="32%" r="75%">
+          <stop offset="0%" stopColor={fur.base} />
+          <stop offset="70%" stopColor={fur.base} />
+          <stop offset="100%" stopColor={fur.shade} />
+        </radialGradient>
+        <linearGradient id={`lid-${id}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#b3b8bd" />
+          <stop offset="100%" stopColor="#8a9096" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="102" cy="124" rx="50" ry="6" fill={INK} opacity="0.08" />
+      {laptop && <ellipse cx="104" cy="118" rx="54" ry="11" fill="#ecd9b9" opacity="0.75" />}
       <g className={working ? 'cat-bob' : undefined}>
-        <path className={mood === 'paused' ? undefined : 'cat-tail'} d="M122 110 C142 108 148 92 140 80" stroke={fur.dark} strokeWidth="6" fill="none" strokeLinecap="round" />
-        <ellipse cx="100" cy="102" rx="25" ry="20" fill={fur.body} stroke={fur.dark} strokeWidth="1.2" />
-        <ellipse cx="100" cy="106" rx="13" ry="11" fill={fur.dark} opacity="0.25" />
-        <path d="M85 62 L83 47 L95 56 Z" fill={fur.body} stroke={fur.dark} strokeWidth="1.2" strokeLinejoin="round" />
-        <path d="M115 62 L117 47 L105 56 Z" fill={fur.body} stroke={fur.dark} strokeWidth="1.2" strokeLinejoin="round" />
-        <circle cx="100" cy="70" r="17" fill={fur.body} stroke={fur.dark} strokeWidth="1.2" />
-        <path d="M86 59 L85 51 L91 56 Z" fill={ROSE} opacity="0.6" />
-        <path d="M114 59 L115 51 L109 56 Z" fill={ROSE} opacity="0.6" />
-        <Eyes mood={mood} />
-        <path d="M98 75 L102 75 L100 77.5 Z" fill={ROSE} />
-        <g stroke={fur.dark} strokeWidth="0.8" opacity="0.8">
-          <path d="M84 75 L93 76" />
-          <path d="M84 79 L93 78" />
-          <path d="M116 75 L107 76" />
-          <path d="M116 79 L107 78" />
+        {/* Cola */}
+        <path className={mood === 'paused' ? undefined : 'cat-tail'} d="M128 112 C156 112 158 84 144 76" stroke={LINE} strokeWidth="10" fill="none" strokeLinecap="round" />
+        <path className={mood === 'paused' ? undefined : 'cat-tail'} d="M128 112 C156 112 158 84 144 76" stroke={fur.base} strokeWidth="7.2" fill="none" strokeLinecap="round" />
+        {/* Cuerpo */}
+        <ellipse cx="106" cy="104" rx="30" ry="21" fill={`url(#fur-${id})`} stroke={LINE} strokeWidth="1.4" />
+        <ellipse cx="102" cy="106" rx="15" ry="13" fill={fur.chest} />
+        {/* Orejas detrás de la cabeza */}
+        <path d="M84 56 Q80 30 100 44 Z" fill={fur.base} stroke={LINE} strokeWidth="1.4" strokeLinejoin="round" />
+        <path d="M118 44 Q134 30 128 58 Z" fill={fur.base} stroke={LINE} strokeWidth="1.4" strokeLinejoin="round" />
+        <path d="M87 50 Q85 37 96 45 Z" fill="#f2a7a7" />
+        <path d="M121 45 Q130 38 126 52 Z" fill="#f2a7a7" />
+        {/* Cabeza */}
+        <ellipse cx="104" cy="66" rx="26" ry="23" fill={`url(#fur-${id})`} stroke={LINE} strokeWidth="1.4" />
+        <ellipse cx="102" cy="76" rx="14" ry="9" fill={fur.chest} />
+        <g stroke={fur.stripe} strokeWidth="2.6" strokeLinecap="round" opacity="0.85">
+          <path d="M97 47 L98 53" />
+          <path d="M104 45.5 L104 52.5" />
+          <path d="M111 47 L110 53" />
+          <path d="M126 62 L131 60.5" />
+          <path d="M126 67 L131 66.5" />
+          <path d="M81 62 L77 60.5" />
         </g>
-        {working && (
-          <g>
-            <rect x="80" y="88" width="40" height="22" rx="2" fill={INK} opacity="0.85" />
-            <rect x="83" y="91" width="34" height="15" rx="1" fill={PAPER} opacity="0.9" />
-            <rect x="74" y="109" width="52" height="5" rx="2" fill={INK} opacity="0.7" />
-            <ellipse className="cat-paw" cx="90" cy="108" rx="5" ry="3.5" fill={fur.body} />
-            <ellipse className="cat-paw cat-paw-late" cx="110" cy="108" rx="5" ry="3.5" fill={fur.body} />
-          </g>
-        )}
-        {!working && (
-          <g fill={fur.body}>
-            <ellipse cx="90" cy="120" rx="6" ry="4" />
-            <ellipse cx="110" cy="120" rx="6" ry="4" />
-          </g>
-        )}
-        {mood === 'paused' && (
-          <text className="cat-zz" x="122" y="52" fontSize="12" fill={INK} opacity="0.6" fontFamily="serif">
-            z z
-          </text>
-        )}
-        {mood === 'done' && <path d="M126 50 l3 6 6 1 -5 4 1 6 -5 -3 -5 3 1 -6 -5 -4 6 -1 z" fill={GOLD} />}
+        <ellipse cx="88" cy="75" rx="4" ry="2.4" fill="#f2a7a7" opacity="0.5" />
+        <ellipse cx="119" cy="75" rx="4" ry="2.4" fill="#f2a7a7" opacity="0.5" />
+        <Face mood={mood} />
+        {/* Gafas redondas */}
+        <g stroke="#4a3a33" strokeWidth="1.6" fill="none">
+          <circle cx="95" cy="66" r="8" fill="#fff" fillOpacity="0.12" />
+          <circle cx="112" cy="66" r="8" fill="#fff" fillOpacity="0.12" />
+          <path d="M103 65.5 Q103.5 63.5 104 65.5" />
+          <path d="M120 65 L130 62.5" />
+        </g>
+        <path d="M101.5 73.5 L105.5 73.5 L103.5 76 Z" fill="#e88f9a" />
+        <path d="M100 77.5 q1.8 1.6 3.5 0 q1.7 1.6 3.5 0" stroke={LINE} strokeWidth="1" fill="none" strokeLinecap="round" />
+        <g stroke={LINE} strokeWidth="0.7" opacity="0.6">
+          <path d="M84 77 L92 77.5" />
+          <path d="M84 80.5 L92 79.5" />
+          <path d="M124 77 L116 77.5" />
+          <path d="M124 80.5 L116 79.5" />
+        </g>
       </g>
+
+      {laptop && (
+        <g>
+          {/* Teclado hacia el gatito y la tapa de espaldas, con una huella */}
+          <path d="M100 113 L148 108 L152 117 L104 121 Z" fill="#7b8187" stroke={LINE} strokeWidth="1.2" strokeLinejoin="round" />
+          <path d="M58 88 L104 81 L108 117 L62 122 Z" fill={`url(#lid-${id})`} stroke={LINE} strokeWidth="1.4" strokeLinejoin="round" />
+          <g fill="#f4f4f6" opacity="0.9">
+            <ellipse cx="83" cy="104" rx="4.2" ry="3.4" />
+            <circle cx="78" cy="98.5" r="1.6" />
+            <circle cx="82" cy="96.5" r="1.6" />
+            <circle cx="86.5" cy="97" r="1.6" />
+            <circle cx="89.5" cy="100" r="1.6" />
+          </g>
+        </g>
+      )}
+
+      {working && (
+        <g>
+          {/* Patas: la real y dos estelas que dan la sensación de velocidad */}
+          {[
+            { cx: 120, cy: 111, late: false },
+            { cx: 137, cy: 109, late: true },
+          ].map((p) => (
+            <g key={p.cx} className={`cat-paw ${p.late ? 'cat-paw-late' : ''}`}>
+              <ellipse cx={p.cx - 4} cy={p.cy - 5} rx="6.5" ry="4.2" fill={fur.base} opacity="0.18" />
+              <ellipse cx={p.cx - 2} cy={p.cy - 2.5} rx="6.5" ry="4.2" fill={fur.base} opacity="0.38" />
+              <ellipse cx={p.cx} cy={p.cy} rx="6.5" ry="4.2" fill={fur.chest} stroke={LINE} strokeWidth="1.1" />
+            </g>
+          ))}
+          <g stroke={INK} strokeWidth="1.2" strokeLinecap="round" opacity="0.45">
+            <path d="M146 98 l7 -4" />
+            <path d="M149 104 l8 -1.5" />
+            <path d="M113 99 l-5 -4" />
+          </g>
+          <path className="cat-star" d={sparkle(155, 92, 4.5)} fill={STAR} />
+          <path className="cat-star cat-star-late" d={sparkle(60, 80, 4)} fill={STAR} />
+          <path className="cat-star" d={sparkle(128, 97, 3)} fill={STAR} />
+        </g>
+      )}
+      {!working && (
+        <g fill={fur.chest} stroke={LINE} strokeWidth="1.1">
+          <ellipse cx="96" cy="121" rx="6.5" ry="4" />
+          <ellipse cx="114" cy="121" rx="6.5" ry="4" />
+        </g>
+      )}
+      {mood === 'paused' && (
+        <text className="cat-zz" x="138" y="40" fontSize="13" fill={INK} opacity="0.6" fontFamily="serif">
+          z z
+        </text>
+      )}
+      {mood === 'done' && <path className="cat-star" d={sparkle(134, 42, 7)} fill={STAR} />}
     </g>
   );
 }
@@ -207,12 +295,27 @@ const PROPS: Record<Zone, ReactNode> = {
 };
 
 /** Escena completa de una zona. Sin gatito cuando está en la sala de juntas. */
-export function Playground({ zone, fur, mood, label }: { zone: Zone; fur: { body: string; dark: string }; mood: Mood; label: string }) {
+export function Playground({ zone, fur, mood, label }: { zone: Zone; fur: Fur; mood: Mood; label: string }) {
+  const id = useId().replace(/:/g, '');
   return (
-    <svg viewBox="0 0 200 140" role="img" aria-label={label} className="h-auto w-full">
-      <rect width="200" height="140" fill="var(--sunken)" />
-      <rect y="122" width="200" height="18" fill="var(--line)" />
-      {PROPS[zone]}
+    <svg viewBox="-28 0 256 140" role="img" aria-label={label} className="h-auto w-full">
+      <defs>
+        {/* La decoración se parte por la mitad y cada lado se aparta, para dejar sitio al gatito. */}
+        <clipPath id={`left-${id}`}>
+          <rect x="-40" y="0" width="140" height="140" />
+        </clipPath>
+        <clipPath id={`right-${id}`}>
+          <rect x="100" y="0" width="140" height="140" />
+        </clipPath>
+      </defs>
+      <rect x="-28" width="256" height="140" fill="var(--sunken)" />
+      <rect x="-28" y="122" width="256" height="18" fill="var(--line)" />
+      <g transform="translate(-24 0)" clipPath={`url(#left-${id})`}>
+        {PROPS[zone]}
+      </g>
+      <g transform="translate(24 0)" clipPath={`url(#right-${id})`}>
+        {PROPS[zone]}
+      </g>
       {mood === 'waiting' ? (
         <g>
           <rect x="72" y="84" width="56" height="26" rx="3" fill={PAPER} stroke={INK} strokeWidth="1" />
@@ -225,14 +328,14 @@ export function Playground({ zone, fur, mood, label }: { zone: Zone; fur: { body
           <path d="M100 110 v12" stroke={INK} strokeWidth="1.5" />
         </g>
       ) : (
-        <Cat fur={fur} mood={mood} />
+        <Cat fur={fur} mood={mood} x={-12.5} y={-10} scale={1.08} />
       )}
     </svg>
   );
 }
 
 /** Gatito pequeño en la sala de juntas, con su globo de aviso. */
-export function WaitingCat({ fur, label }: { fur: { body: string; dark: string }; label: string }) {
+export function WaitingCat({ fur, label }: { fur: Fur; label: string }) {
   return (
     <svg viewBox="60 30 100 100" role="img" aria-label={label} className="size-16 shrink-0">
       <Cat fur={fur} mood="waiting" />
