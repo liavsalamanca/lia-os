@@ -3,10 +3,14 @@ import type { Repository } from '../data/repository';
 import { normalizeSnapshot } from '../data/normalize';
 import { Store } from './store';
 
+// Cada Store escucha el canal entre pestañas y recarga al oír a otro: `load` hace falta aunque la prueba no lo use.
+const load = async () => snapshot();
+
 /** Repositorio en memoria cuyas escrituras terminan cuando la prueba lo decide. */
 function slowRepo() {
   const pending: (() => void)[] = [];
   const repo = {
+    load,
     putRecord: () => new Promise<void>((resolve) => pending.push(resolve)),
   } as unknown as Repository;
   return { repo, finishAll: () => pending.splice(0).forEach((r) => r()) };
@@ -36,7 +40,7 @@ describe('guardar registros a la vez', () => {
 
   it('si falla una escritura instantánea, solo se revierte ese registro', async () => {
     let fail = true;
-    const repo = { putRecord: async () => (fail ? Promise.reject(new Error('sin espacio')) : undefined) } as unknown as Repository;
+    const repo = { load, putRecord: async () => (fail ? Promise.reject(new Error('sin espacio')) : undefined) } as unknown as Repository;
     const store = new Store(repo, snapshot());
     const failing = store.saveRecord('agents', { status: 'Terminado' }, 'luna', { instant: true });
     fail = false;
