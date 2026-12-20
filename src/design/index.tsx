@@ -1,5 +1,5 @@
 import { Search, X, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { clampPercent } from '../domain/finance';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'quiet' | 'danger'; size?: 'sm' | 'md' };
@@ -16,7 +16,13 @@ export function Button({ variant = 'quiet', size = 'md', className = '', type = 
 
 export function IconButton({ icon: Icon, label, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { icon: LucideIcon; label: string }) {
   return (
-    <button type="button" aria-label={label} title={label} className={`grid size-10 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-wine-soft hover:text-wine ${className}`} {...props}>
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={`grid size-10 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-wine-soft hover:text-wine ${className}`}
+      {...props}
+    >
       <Icon size={18} strokeWidth={1.6} aria-hidden />
     </button>
   );
@@ -84,10 +90,10 @@ export function RowBody({ title, sub, strike = false }: { title: ReactNode; sub?
 }
 
 const TONES: [RegExp, string][] = [
-  [/hecho|complet|pagado|public|confirmado|entregado|finalizado|citada/i, 'text-ok border-ok/40'],
+  [/hecho|complet|pagado|public|confirmado|entregado|finalizado|citada|terminado/i, 'text-ok border-ok/40'],
   [/cancel|descartado/i, 'text-danger border-danger/40'],
-  [/pend|idea|alta|cotiz|por leer|revisar/i, 'text-warn border-warn/40'],
-  [/curso|progreso|producción|tránsito|leyendo/i, 'text-wine border-wine/40'],
+  [/pend|idea|alta|cotiz|por leer|revisar|necesita/i, 'text-warn border-warn/40'],
+  [/curso|progreso|producción|tránsito|leyendo|trabajando/i, 'text-wine border-wine/40'],
 ];
 
 export function Chip({ children }: { children: string }) {
@@ -120,6 +126,8 @@ export function Note({ children }: { children: ReactNode }) {
 
 export function Dialog({ title, onClose, children, size = 'md' }: { title: string; onClose: () => void; children: ReactNode; size?: 'sm' | 'md' }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Un id por ventana: puede haber una ficha abierta encima de otra.
+  const titleId = useId();
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
@@ -127,7 +135,7 @@ export function Dialog({ title, onClose, children, size = 'md' }: { title: strin
   return (
     <dialog
       ref={ref}
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -136,7 +144,7 @@ export function Dialog({ title, onClose, children, size = 'md' }: { title: strin
       className={`animate-rise max-h-[92dvh] w-[calc(100%-2rem)] overflow-auto rounded-lg border border-line bg-surface p-0 shadow-xl ${size === 'sm' ? 'max-w-md' : 'max-w-2xl'}`}
     >
       <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3">
-        <h2 id="dialog-title" className="font-serif text-2xl font-normal">
+        <h2 id={titleId} className="font-serif text-2xl font-normal">
           {title}
         </h2>
         <IconButton icon={X} label="Cerrar" onClick={onClose} />

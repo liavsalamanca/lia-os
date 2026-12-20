@@ -177,6 +177,7 @@ tests/        e2e con Playwright y fixtures v1 sin datos reales
 - [ ] Focus completo: estadísticas, sonidos con licencia, planificación y revisión semanal.
 - [ ] Google Calendar con OAuth y consentimiento explícito.
 - [x] Apple Calendar en ambos sentidos, adelantado a pedido de Liav: suscripción `.ics` con enlace privado (solo su hash en la nube) y lectura de un calendario público de iCloud, de solo lectura. *Verificación: `calendar.test.ts`, `appleCalendar.test.ts`, RLS en `rls.test.ts` y `cloud.spec.ts` con Supabase simulado. Falta probarlo con iCloud y el proyecto real.*
+- [x] Hub de gatitos, a pedido de Liav: un gatito por tarea que un agente trabaja en Claude Duet, con un piso de oficinas en isometría (una oficina por gatito, vista de lista como alternativa), botón para abrir su chat en Duet y sala de juntas para lo que espera su permiso o respuesta. *Verificación: `hub.test.ts`, `hub.spec.ts`. El estado se cambia a mano: Duet no ofrece una API para leerlo.*
 - [ ] Funciones de IA a través de backend, nunca con claves en el navegador.
 
 ### Fase 8 — QA y publicación

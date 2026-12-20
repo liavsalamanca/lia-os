@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, CheckSquare, Crosshair, Feather, FolderKanban, Gem, Heart, Home, Lightbulb, Package, Settings, Sparkles, UtensilsCrossed, Wallet, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarDays, Cat, CheckSquare, Crosshair, Feather, FolderKanban, Gem, Heart, Home, Lightbulb, Package, Settings, Sparkles, UtensilsCrossed, Wallet, type LucideIcon } from 'lucide-react';
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 
 export type ModuleDef = { path: string; label: string; icon: LucideIcon; page: LazyExoticComponent<ComponentType> };
@@ -11,6 +11,7 @@ export const moduleGroups: ModuleGroup[] = [
     modules: [
       { path: '/overview', label: 'Inicio', icon: Home, page: lazy(() => import('./overview')) },
       { path: '/tasks', label: 'Mis tareas', icon: CheckSquare, page: lazy(() => import('./tasks')) },
+      { path: '/hub', label: 'Hub', icon: Cat, page: lazy(() => import('./hub')) },
       { path: '/calendar', label: 'Calendario', icon: CalendarDays, page: lazy(() => import('./calendar')) },
       { path: '/projects', label: 'Proyectos', icon: FolderKanban, page: lazy(() => import('./projects')) },
       { path: '/habits', label: 'Hábitos', icon: Heart, page: lazy(() => import('./habits')) },

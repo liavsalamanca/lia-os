@@ -21,6 +21,16 @@
   --ok: #3f6b52;
   --warn: #8a5a1c;
   --danger: #a12c3f;
+  /* Piso de oficinas del Hub */
+  --iso-floor: #f1e5d2;
+  --iso-plank: #e0cdb0;
+  --iso-wall-l: #e3d3be;
+  --iso-wall-r: #f2e9db;
+  --iso-wall-top: #fffaf2;
+  --iso-slab-l: #cfb99c;
+  --iso-slab-r: #bba386;
+  --iso-glass: #d3e3e8;
+  --iso-edge: #8b6d5c;
 }
 
 :root[data-theme='dark'] {
@@ -39,6 +49,15 @@
   --ok: #93c5a6;
   --warn: #dfb574;
   --danger: #ef9aa8;
+  --iso-floor: #3d302d;
+  --iso-plank: #4b3c38;
+  --iso-wall-l: #4a3a3c;
+  --iso-wall-r: #5c4a4c;
+  --iso-wall-top: #6e5a5c;
+  --iso-slab-l: #2e2426;
+  --iso-slab-r: #261d1f;
+  --iso-glass: #3e5861;
+  --iso-edge: #1c1416;
 }
 
 @theme inline {
@@ -143,5 +162,78 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Gatitos del Hub: solo se mueven si el sistema no pide reducir el movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+  .cat-tail {
+    transform-box: fill-box;
+    transform-origin: 0% 100%;
+    animation: cat-tail 2.4s ease-in-out infinite;
+  }
+  /* Tecleo frenético: rápido, con la otra pata a contratiempo. */
+  .cat-paw {
+    animation: cat-paw 0.16s ease-in-out infinite alternate;
+  }
+  .cat-paw-late {
+    animation-delay: 0.08s;
+  }
+  .cat-star {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cat-star 1.4s ease-in-out infinite;
+  }
+  .cat-star-late {
+    animation-delay: 0.7s;
+  }
+  .cat-bob {
+    animation: cat-bob 3s ease-in-out infinite;
+  }
+  .cat-zz {
+    animation: cat-zz 2.5s ease-in-out infinite;
+  }
+  .cat-alert {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cat-alert 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes cat-tail {
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+
+@keyframes cat-paw {
+  to {
+    transform: translate(-1px, -3px);
+  }
+}
+
+@keyframes cat-star {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.6) rotate(20deg);
+  }
+}
+
+@keyframes cat-bob {
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes cat-zz {
+  50% {
+    opacity: 0.2;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes cat-alert {
+  50% {
+    transform: scale(1.12);
   }
 }

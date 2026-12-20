@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { expect, seedLegacy, test, v1Data } from './fixtures';
 
-const ROUTES = ['overview', 'tasks', 'calendar', 'projects', 'habits', 'focus', 'content', 'orders', 'brands', 'finance', 'creative', 'model', 'study', 'journal', 'settings'];
+const ROUTES = ['overview', 'tasks', 'hub', 'calendar', 'projects', 'habits', 'focus', 'content', 'orders', 'brands', 'finance', 'creative', 'model', 'study', 'journal', 'settings'];
 
 const importFile = async (page: Page, name: string, content: string) => {
   await page.getByTestId('import-file').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(content) });
