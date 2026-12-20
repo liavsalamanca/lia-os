@@ -189,7 +189,7 @@ export function Cat({ fur, mood, x = 0, y = 0, scale = 1 }: { fur: Fur; mood: Mo
 }
 
 /** Decoración de cada zona: a la izquierda y a la derecha del gatito. */
-const PROPS: Record<Zone, ReactNode> = {
+export const PROPS: Record<Zone, ReactNode> = {
   Navidad: (
     <g>
       <path d="M38 118 L52 84 L66 118 Z" fill={SAGE} />

@@ -39,3 +39,27 @@ export const HUB_TEMPLATES: { name: string; project: string; zone: Zone }[] = [
   { name: 'Miel', project: 'Rutina diaria', zone: 'Rutina' },
   { name: 'Oreo', project: 'Maestría en mercadeo', zone: 'Estudios' },
 ];
+
+/** Una habitación del piso, en coordenadas isométricas: empieza en (i, j) y mide w × d casillas. */
+export type Room = { i: number; j: number; w: number; d: number };
+
+export type FloorPlan = { meeting: Room; offices: Room[]; free: Room[] };
+
+/**
+ * Plano del piso de oficinas. La sala de juntas ocupa dos casillas al fondo.
+ * Con columnas, el piso es un rectángulo y las casillas sobrantes quedan como
+ * oficinas libres; en 'stairs' (pantallas angostas) las oficinas bajan en
+ * zigzag, dos por fila, para recorrerlas con el dedo hacia abajo.
+ */
+export function floorPlan(count: number, layout: number | 'stairs'): FloorPlan {
+  const meeting: Room = { i: 0, j: 0, w: 2, d: 1 };
+  if (layout === 'stairs') {
+    const offices = Array.from({ length: count }, (_, k) => ({ i: 1 + Math.floor((k + 1) / 2), j: 1 + Math.floor(k / 2), w: 1, d: 1 }));
+    return { meeting, offices, free: [] };
+  }
+  const cols = Math.max(2, Math.floor(layout));
+  const rows = Math.max(1, Math.ceil((count + 2) / cols));
+  const cells: Room[] = [];
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if (!(j === 0 && i < 2)) cells.push({ i, j, w: 1, d: 1 });
+  return { meeting, offices: cells.slice(0, count), free: cells.slice(count) };
+}

@@ -1,14 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeSnapshot } from '../data/normalize';
 import { collections, formSchema } from '../modules/collections';
-import { agentProgress, HUB_TEMPLATES, isWaiting, zoneOf } from './hub';
+import { agentProgress, floorPlan, HUB_TEMPLATES, isWaiting, zoneOf, type FloorPlan, type Room } from './hub';
 
 const data = normalizeSnapshot({
   projects: [{ id: 'p1', name: 'Catálogo', progress: 0 }],
   tasks: [
     { id: 't1', title: 'Foto 1', projectId: 'p1', status: 'Hecho' },
     { id: 't2', title: 'Foto 2', projectId: 'p1', status: 'Pendiente' },
-    { id: 't3', title: 'Maleta', status: 'Pendiente', subtasks: [{ id: 'a', title: 'Ropa', done: true }, { id: 'b', title: 'Pasaporte', done: false }, { id: 'c', title: 'Cargador', done: false }] },
+    {
+      id: 't3',
+      title: 'Maleta',
+      status: 'Pendiente',
+      subtasks: [
+        { id: 'a', title: 'Ropa', done: true },
+        { id: 'b', title: 'Pasaporte', done: false },
+        { id: 'c', title: 'Cargador', done: false },
+      ],
+    },
   ],
   agents: [
     { id: 'g1', name: 'Sprint', project: 'Catálogo', zone: 'Deporte', status: 'Trabajando', projectId: 'p1' },
@@ -59,5 +68,42 @@ describe('ficha del gatito', () => {
   it('el enlace de Duet debe ser una dirección web segura', () => {
     expect(schema.safeParse({ ...base, duetUrl: 'javascript:alert(1)' }).success).toBe(false);
     expect(schema.safeParse({ ...base, duetUrl: 'https://claude.ai/tarea/123' }).success).toBe(true);
+  });
+});
+
+describe('plano del piso de oficinas', () => {
+  const overlaps = (a: Room, b: Room) => a.i < b.i + b.w && b.i < a.i + a.w && a.j < b.j + b.d && b.j < a.j + a.d;
+  const allRooms = (p: FloorPlan) => [p.meeting, ...p.offices, ...p.free];
+
+  it('con columnas: una oficina por gatito, sin solaparse, y el resto libres', () => {
+    const plan = floorPlan(7, 4);
+    expect(plan.offices).toHaveLength(7);
+    expect(plan.free.map((r) => [r.i, r.j])).toEqual([
+      [1, 2],
+      [2, 2],
+      [3, 2],
+    ]);
+    const rooms = allRooms(plan);
+    rooms.forEach((a, x) => rooms.slice(x + 1).forEach((b) => expect(overlaps(a, b)).toBe(false)));
+    expect(rooms.every((r) => r.i + r.w <= 4)).toBe(true);
+  });
+
+  it('en zigzag: dos por fila, cada oficina junto a la anterior', () => {
+    const plan = floorPlan(5, 'stairs');
+    expect(plan.offices.map((r) => [r.i, r.j])).toEqual([
+      [1, 1],
+      [2, 1],
+      [2, 2],
+      [3, 2],
+      [3, 3],
+    ]);
+    expect(plan.free).toEqual([]);
+    const rooms = allRooms(plan);
+    rooms.forEach((a, x) => rooms.slice(x + 1).forEach((b) => expect(overlaps(a, b)).toBe(false)));
+  });
+
+  it('sin gatitos queda la sala de juntas y dos oficinas libres', () => {
+    expect(floorPlan(0, 4).free).toHaveLength(2);
+    expect(floorPlan(0, 'stairs').offices).toEqual([]);
   });
 });
