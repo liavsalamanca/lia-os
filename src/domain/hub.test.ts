@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeSnapshot } from '../data/normalize';
 import { collections, formSchema } from '../modules/collections';
-import { agentProgress, floorPlan, HUB_TEMPLATES, isWaiting, zoneOf, type FloorPlan, type Room } from './hub';
+import { agentProgress, duetLink, floorPlan, HUB_TEMPLATES, isWaiting, zoneOf, type FloorPlan, type Room } from './hub';
 
 const data = normalizeSnapshot({
   projects: [{ id: 'p1', name: 'Catálogo', progress: 0 }],
@@ -51,6 +51,19 @@ describe('gatitos del Hub', () => {
   it('las plantillas no repiten proyectos ni nombres', () => {
     expect(new Set(HUB_TEMPLATES.map((t) => t.project)).size).toBe(HUB_TEMPLATES.length);
     expect(new Set(HUB_TEMPLATES.map((t) => t.name)).size).toBe(HUB_TEMPLATES.length);
+  });
+
+  it('las plantillas que esperan a Lia dicen qué necesitan, y sus enlaces son válidos', () => {
+    expect(HUB_TEMPLATES.filter(isWaiting).every((t) => t.request.length > 0)).toBe(true);
+    expect(HUB_TEMPLATES.every((t) => !t.duetUrl || duetLink(t.duetUrl)?.app)).toBe(true);
+  });
+
+  it('el chat acepta tareas de Duet y páginas https, nada más', () => {
+    expect(duetLink('aibo://task/u41bf500bc1e1cfdeceb6f5c2d888aa0b')).toEqual({ href: 'aibo://task/u41bf500bc1e1cfdeceb6f5c2d888aa0b', app: true });
+    expect(duetLink('https://claude.ai/duet/x')).toEqual({ href: 'https://claude.ai/duet/x', app: false });
+    expect(duetLink('aibo://task/x"onclick')).toBeNull();
+    expect(duetLink('aibo://settings')).toBeNull();
+    expect(duetLink('javascript:alert(1)')).toBeNull();
   });
 });
 

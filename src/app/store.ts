@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { parseBackup, serializeBackup } from '../data/backup';
 import { LEGACY_KEY, reimportLegacy } from '../data/legacy';
 import type { BackupEntry, Repository } from '../data/repository';
-import { emptySnapshot, type Collection, type RecordOf, type Settings, type Snapshot } from '../data/schema';
+import { emptySnapshot, type Agent, type Collection, type RecordOf, type Settings, type Snapshot } from '../data/schema';
 import { timeOf } from '../data/sync/plan';
 import { todayISO } from '../domain/dates';
 import { toggleHabitDate } from '../domain/habits';
@@ -70,9 +70,7 @@ export class Store {
     const existing = id ? list.find((r) => r.id === id) : undefined;
     // Con un reloj atrasado, la edición debe seguir siendo posterior a lo que edita.
     const now = new Date(Math.max(Date.now(), existing ? timeOf(existing.updatedAt) + 1 : 0)).toISOString();
-    const record = (existing
-      ? { ...existing, ...values, updatedAt: now }
-      : { ...values, id: crypto.randomUUID(), createdAt: now, updatedAt: now }) as RecordOf<C>;
+    const record = (existing ? { ...existing, ...values, updatedAt: now } : { ...values, id: crypto.randomUUID(), createdAt: now, updatedAt: now }) as RecordOf<C>;
     if (instant) {
       this.set(this.withRecord(collection, record));
       try {
@@ -189,14 +187,31 @@ export class Store {
   }
 
   /** Los proyectos abiertos en Claude Duet, sin duplicar los que ya existen. */
+  /**
+   * Un gatito por cada proyecto de Lia. Los que ya existen se ponen al día sin
+   * pisar lo que ella cambió: el enlace solo si estaba vacío, y el estado solo
+   * si seguía en «Trabajando» sin pedidos.
+   */
   async addHubTemplates() {
     let added = 0;
-    for (const t of HUB_TEMPLATES) {
-      if (this.snapshot.agents.some((a) => a.project === t.project)) continue;
-      await this.saveRecord('agents', { ...t, status: WORKING, duetUrl: '', request: '', projectId: '', taskId: '', notes: '' });
-      added++;
+    let updated = 0;
+    for (const { aliases = [], ...t } of HUB_TEMPLATES) {
+      const existing = this.snapshot.agents.find((a) => a.project === t.project || (a.name === t.name && aliases.includes(a.project)));
+      if (!existing) {
+        await this.saveRecord('agents', { ...t, projectId: '', taskId: '', notes: '' });
+        added++;
+        continue;
+      }
+      const patch: Partial<Agent> = {};
+      if (existing.project !== t.project) patch.project = t.project;
+      if (!existing.duetUrl && t.duetUrl) patch.duetUrl = t.duetUrl;
+      if (existing.status === WORKING && !existing.request && t.status !== WORKING) Object.assign(patch, { status: t.status, request: t.request });
+      if (Object.keys(patch).length) {
+        await this.saveRecord('agents', patch, existing.id);
+        updated++;
+      }
     }
-    return added;
+    return { added, updated };
   }
 
   /** Lia resolvió lo que pedía: vuelve a su zona a trabajar. */

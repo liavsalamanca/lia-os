@@ -4,8 +4,7 @@ import { getStore, useData } from '../app/store';
 import { useUI } from '../app/ui';
 import type { Agent } from '../data/schema';
 import { Button, Chip, Dialog, EmptyState, Note, PageHeader, Progress, Section } from '../design';
-import { agentProgress, isWaiting, NEEDS_ANSWER, NEEDS_PERMISSION, STATUSES, zoneOf } from '../domain/hub';
-import { safeUrl } from '../domain/url';
+import { agentProgress, duetLink, isWaiting, NEEDS_ANSWER, NEEDS_PERMISSION, STATUSES, zoneOf } from '../domain/hub';
 import { furFor, Playground, WaitingCat } from './hubArt';
 import { moodOf, OfficeFloor, type FloorTarget } from './hubFloor';
 import { RowActions } from './shared';
@@ -24,8 +23,8 @@ function readView(): View {
 /** Abre la tarea del gatito en Claude Duet, donde trabaja su agente. */
 function DuetButton({ agent, primary = false }: { agent: Agent; primary?: boolean }) {
   const { openForm } = useUI();
-  const url = safeUrl(agent.duetUrl);
-  if (!url) {
+  const link = duetLink(agent.duetUrl);
+  if (!link) {
     return (
       <Button size="sm" onClick={() => openForm('agents', agent.id)}>
         Añadir enlace de Duet
@@ -34,7 +33,12 @@ function DuetButton({ agent, primary = false }: { agent: Agent; primary?: boolea
   }
   const tone = primary ? 'border-wine bg-wine text-wine-ink hover:opacity-90' : 'border-line-strong text-wine hover:bg-wine-soft';
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[13px] font-medium ${tone}`}>
+    // Una tarea de Duet abre la app de escritorio; una página web, en otra pestaña.
+    <a
+      href={link.href}
+      {...(link.app ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+      className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[13px] font-medium ${tone}`}
+    >
       <MessageCircle size={14} aria-hidden /> Abrir chat de {agent.name}
     </a>
   );
@@ -225,8 +229,9 @@ export default function Hub() {
   const waiting = agents.filter(isWaiting);
   const addTemplates = () =>
     attempt(async () => {
-      const added = await getStore().addHubTemplates();
-      toast(added ? `${added} gatitos llegaron al Hub` : 'Tus proyectos ya tienen gatito');
+      const { added, updated } = await getStore().addHubTemplates();
+      const parts = [added && `${added} ${added === 1 ? 'gatito llegó' : 'gatitos llegaron'} al Hub`, updated && `${updated} ${updated === 1 ? 'se puso' : 'se pusieron'} al día`].filter(Boolean);
+      toast(parts.length ? parts.join(' y ') : 'Tus proyectos ya tienen gatito');
     });
   const changeView = (next: View) => {
     setView(next);

@@ -50,3 +50,30 @@ describe('guardar registros a la vez', () => {
     expect(status(store, 'miel')).toBe('En pausa');
   });
 });
+
+describe('añadir mis proyectos', () => {
+  const repo = { load, putRecord: async () => undefined } as unknown as Repository;
+
+  it('crea los que faltan y pone al día los de la primera versión sin pisar lo que Lia cambió', async () => {
+    const store = new Store(
+      repo,
+      normalizeSnapshot({
+        agents: [
+          { id: 'c', name: 'Canela', project: 'Venta de Navidad (wishlist)', status: 'Trabajando' },
+          { id: 'o', name: 'Oreo', project: 'Maestría en mercadeo', status: 'En pausa', duetUrl: 'https://claude.ai/mio' },
+        ],
+      }).snapshot,
+    );
+    const result = await store.addHubTemplates();
+    const agents = store.getSnapshot().agents;
+    expect(agents).toHaveLength(11);
+    expect(result).toEqual({ added: 9, updated: 2 });
+    expect(agents.find((a) => a.id === 'c')).toMatchObject({
+      project: 'Venta de Navidad con entrega inmediata',
+      status: 'Necesita tu respuesta',
+      duetUrl: 'aibo://task/u41bf500bc1e1cfdeceb6f5c2d888aa0b',
+    });
+    expect(agents.find((a) => a.id === 'o')).toMatchObject({ project: 'Maestría en Mercadeo', status: 'En pausa', duetUrl: 'https://claude.ai/mio' });
+    expect(await store.addHubTemplates()).toEqual({ added: 0, updated: 0 });
+  });
+});
