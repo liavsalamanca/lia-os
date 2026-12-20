@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Collection, Settings } from '../data/schema';
-import { isWaiting, STATUSES, WORKING, ZONES } from '../domain/hub';
+import { isWaiting, STATUSES, WORKING, ZONES, duetLink } from '../domain/hub';
 import { RECURRENCES } from '../domain/tasks';
 import { safeUrl } from '../domain/url';
 
@@ -9,7 +9,7 @@ export const AREAS = ['Personal', 'Taikinsa', 'Encargos USA', 'Mariè', 'Dans Li
 export type FieldDef = {
   name: string;
   label: string;
-  type?: 'text' | 'textarea' | 'select' | 'date' | 'time' | 'number' | 'url' | 'project' | 'task' | 'tags' | 'subtasks' | 'dependencies';
+  type?: 'text' | 'textarea' | 'select' | 'date' | 'time' | 'number' | 'url' | 'duet' | 'project' | 'task' | 'tags' | 'subtasks' | 'dependencies';
   options?: string[];
   /** Opción inicial que guarda un texto vacío. */
   emptyOption?: string;
@@ -101,7 +101,13 @@ export const collections: Record<Collection, CollectionDef> = {
       { name: 'description', label: 'Concepto', required: true, wide: true },
       { name: 'date', label: 'Fecha', type: 'date', required: true, default: today },
       area,
-      { name: 'category', label: 'Categoría', type: 'select', options: ['Trabajo', 'Ventas', 'Alimentación', 'Transporte', 'Hogar', 'Compras', 'Servicios', 'Salud', 'Educación', 'Ahorro', 'Otros'], default: 'Otros' },
+      {
+        name: 'category',
+        label: 'Categoría',
+        type: 'select',
+        options: ['Trabajo', 'Ventas', 'Alimentación', 'Transporte', 'Hogar', 'Compras', 'Servicios', 'Salud', 'Educación', 'Ahorro', 'Otros'],
+        default: 'Otros',
+      },
       notes,
     ],
   },
@@ -207,7 +213,7 @@ export const collections: Record<Collection, CollectionDef> = {
       { name: 'name', label: 'Nombre del gatito', required: true },
       { name: 'zone', label: 'Zona de juego', type: 'select', options: [...ZONES], default: 'General' },
       { name: 'project', label: '¿En qué trabaja?', required: true, wide: true },
-      { name: 'duetUrl', label: 'Enlace de la tarea en Claude Duet', type: 'url', wide: true, hint: 'En Duet, copia el enlace de la tarea y pégalo aquí.' },
+      { name: 'duetUrl', label: 'Enlace de la tarea en Claude Duet', type: 'duet', wide: true, hint: 'En Duet, copia el enlace de la tarea (aibo://task/…) y pégalo aquí.' },
       { name: 'status', label: 'Estado', type: 'select', options: STATUSES, default: WORKING },
       { name: 'request', label: '¿Qué necesita de ti?', type: 'textarea', wide: true, hint: 'Lo que verás en la sala de juntas.' },
       { name: 'projectId', label: 'Proyecto de LIA OS (para ver el avance)', type: 'project' },
@@ -251,6 +257,7 @@ function fieldSchema(field: FieldDef): z.ZodType {
   const text = z.string().trim();
   const base = field.required ? text.min(1, REQUIRED) : text;
   if (field.type === 'url') return base.refine((v) => !v || safeUrl(v) !== null, 'Escribe una URL completa que empiece por https://');
+  if (field.type === 'duet') return base.refine((v) => !v || duetLink(v) !== null, 'Pega el enlace de la tarea de Duet (aibo://task/…) o una URL que empiece por https://');
   return base;
 }
 

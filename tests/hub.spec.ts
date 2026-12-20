@@ -16,13 +16,13 @@ test.describe('vista de lista', () => {
 
   test('añadir mis proyectos crea un gatito por proyecto, sin duplicar', async ({ page }) => {
     await main(page).getByRole('button', { name: 'Añadir mis proyectos' }).first().click();
-    await expect(page.getByText('7 gatitos llegaron al Hub')).toBeVisible();
-    await expect(main(page).getByRole('list', { name: 'Gatitos' }).getByRole('listitem')).toHaveCount(7);
-    await expect(card(page, 'Viaje de fin de año').getByRole('img', { name: /Luna, trabajando, en la zona Viajes/ })).toBeVisible();
+    await expect(page.getByText('11 gatitos llegaron al Hub')).toBeVisible();
+    await expect(main(page).getByRole('list', { name: 'Gatitos' }).getByRole('listitem')).toHaveCount(11);
+    await expect(card(page, 'Viaje de fin de año').getByRole('img', { name: /Luna, terminado, en la zona Viajes/ })).toBeVisible();
 
     await main(page).getByRole('button', { name: 'Añadir mis proyectos' }).first().click();
     await expect(page.getByText('Tus proyectos ya tienen gatito')).toBeVisible();
-    await expect(main(page).getByRole('list', { name: 'Gatitos' }).getByRole('listitem')).toHaveCount(7);
+    await expect(main(page).getByRole('list', { name: 'Gatitos' }).getByRole('listitem')).toHaveCount(11);
   });
 
   test('el chat abre la tarea en Claude Duet y solo acepta enlaces seguros', async ({ page }) => {
@@ -36,7 +36,7 @@ test.describe('vista de lista', () => {
     await dialog(page).getByLabel('Zona de juego').selectOption('Navidad');
     await dialog(page).getByLabel('Enlace de la tarea en Claude Duet').fill('javascript:alert(1)');
     await page.getByRole('button', { name: 'Guardar gatito' }).click();
-    await expect(dialog(page).getByText('Escribe una URL completa')).toBeVisible();
+    await expect(dialog(page).getByText('Pega el enlace de la tarea de Duet')).toBeVisible();
     await dialog(page).getByLabel('Enlace de la tarea en Claude Duet').fill('https://claude.ai/duet/tarea-navidad');
     await page.getByRole('button', { name: 'Guardar gatito' }).click();
     await expect(dialog(page)).toHaveCount(0);
@@ -49,7 +49,7 @@ test.describe('vista de lista', () => {
 
   test('pedir permiso lo lleva a la sala de juntas; resolverlo lo devuelve a su zona', async ({ page }) => {
     await main(page).getByRole('button', { name: 'Añadir mis proyectos' }).first().click();
-    await expect(main(page).getByRole('list', { name: 'Gatitos' }).getByRole('listitem')).toHaveCount(7);
+    await expect(main(page).getByRole('list', { name: 'Gatitos' }).getByRole('listitem')).toHaveCount(11);
 
     // Pasar a «Necesita tu permiso» abre la ficha para escribir qué necesita.
     await card(page, 'Viaje de fin de año').getByLabel('Estado de Luna').selectOption('Necesita tu permiso');
@@ -62,21 +62,25 @@ test.describe('vista de lista', () => {
     await page.getByRole('button', { name: 'Guardar gatito' }).click();
     await expect(dialog(page)).toHaveCount(0);
 
+    // Canela, Sprint y Mochi ya esperaban; Luna se suma.
     const room = main(page).getByRole('list', { name: 'Sala de juntas' });
-    await expect(room.getByRole('listitem')).toHaveCount(1);
-    await expect(room).toContainText('Aprobar el hotel de Cartagena');
-    await expect(room.getByRole('button', { name: 'Añadir enlace de Duet' })).toBeVisible();
+    await expect(room.getByRole('listitem')).toHaveCount(4);
+    const luna = room.getByRole('listitem').filter({ hasText: 'Luna' });
+    await expect(luna).toContainText('Aprobar el hotel de Cartagena');
+    // Su tarea de Duet abre la app de escritorio, sin pestaña nueva.
+    await expect(luna.getByRole('link', { name: 'Abrir chat de Luna' })).toHaveAttribute('href', 'aibo://task/u97fddc48c25aa604c35a43ed1e096266');
+    await expect(luna.getByRole('link', { name: 'Abrir chat de Luna' })).not.toHaveAttribute('target', '_blank');
     await expect(card(page, 'Viaje de fin de año').getByRole('img', { name: /Luna, necesita tu permiso/ })).toBeVisible();
 
     // Inicio avisa.
     await flushWrites(page);
     await page.goto('#/overview');
-    await page.getByRole('button', { name: /1 gatito te espera en la sala de juntas/ }).click();
+    await page.getByRole('button', { name: /4 gatitos te esperan en la sala de juntas/ }).click();
     await expect(page).toHaveURL(/#\/hub$/);
 
-    await room.getByRole('button', { name: 'Resuelto' }).click();
+    await luna.getByRole('button', { name: 'Resuelto' }).click();
     await expect(page.getByText('Luna vuelve a trabajar')).toBeVisible();
-    await expect(main(page).getByRole('list', { name: 'Sala de juntas' })).toHaveCount(0);
+    await expect(room.getByRole('listitem')).toHaveCount(3);
     await flushWrites(page);
     await page.reload();
     await expect(card(page, 'Viaje de fin de año').getByLabel('Estado de Luna')).toHaveValue('Trabajando');
@@ -95,17 +99,17 @@ test.describe('vista de oficina', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('#/hub');
     await main(page).getByRole('button', { name: 'Añadir mis proyectos' }).first().click();
-    await expect(page.getByText('7 gatitos llegaron al Hub')).toBeVisible();
+    await expect(page.getByText('11 gatitos llegaron al Hub')).toBeVisible();
   });
 
   test('cada gatito tiene su oficina y al tocarla se abre su ficha', async ({ page }) => {
     await expect(main(page).getByRole('button', { name: 'Oficina', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(floor(page).getByRole('button', { name: /^Oficina de / })).toHaveCount(7);
-    await expect(office(page, /Sala de juntas: nadie espera/)).toBeVisible();
+    await expect(floor(page).getByRole('button', { name: /^Oficina de / })).toHaveCount(11);
+    await expect(office(page, /Sala de juntas: 3 gatitos esperan/)).toBeVisible();
 
-    await office(page, /Oficina de Luna: Viaje de fin de año, trabajando/).click();
+    await office(page, /Oficina de Luna: Viaje de fin de año, terminado/).click();
     const ficha = page.getByRole('dialog', { name: 'Oficina de Luna' });
-    await expect(ficha.getByRole('button', { name: 'Añadir enlace de Duet' })).toBeVisible();
+    await expect(ficha.getByRole('link', { name: 'Abrir chat de Luna' })).toBeVisible();
     await ficha.getByLabel('Estado de Luna').selectOption('En pausa');
     await expect(office(page, /Oficina de Luna: Viaje de fin de año, en pausa/)).toHaveCount(1);
     await ficha.getByRole('button', { name: 'Cerrar' }).click();
@@ -129,22 +133,23 @@ test.describe('vista de oficina', () => {
     await ficha.getByRole('button', { name: 'Cerrar' }).click();
 
     await expect(office(page, /Oficina de Luna: Viaje de fin de año, necesita tu permiso/)).toBeVisible();
-    await office(page, /Sala de juntas: 1 gatito espera/).click();
+    await office(page, /Sala de juntas: 4 gatitos esperan/).click();
     const sala = page.getByRole('dialog', { name: 'Sala de juntas' });
     await expect(sala.getByRole('list', { name: 'Sala de juntas' })).toContainText('Aprobar el hotel de Cartagena');
-    await sala.getByRole('button', { name: 'Resuelto' }).click();
+    await sala.getByRole('listitem').filter({ hasText: 'Luna' }).getByRole('button', { name: 'Resuelto' }).click();
     await expect(page.getByText('Luna vuelve a trabajar')).toBeVisible();
-    await expect(sala).toContainText('Nadie te espera por ahora');
+    await expect(sala.getByRole('listitem')).toHaveCount(3);
+    await expect(sala).not.toContainText('Aprobar el hotel de Cartagena');
     await expect(office(page, /Oficina de Luna: Viaje de fin de año, trabajando/)).toHaveCount(1);
   });
 
   test('la vista elegida se recuerda', async ({ page }) => {
     await main(page).getByRole('button', { name: 'Lista' }).click();
-    await expect(main(page).getByRole('list', { name: 'Gatitos' }).getByRole('listitem')).toHaveCount(7);
+    await expect(main(page).getByRole('list', { name: 'Gatitos' }).getByRole('listitem')).toHaveCount(11);
     await expect(floor(page)).toHaveCount(0);
     await flushWrites(page);
     await page.reload();
     await expect(main(page).getByRole('button', { name: 'Lista' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(main(page).getByRole('list', { name: 'Gatitos' }).getByRole('listitem')).toHaveCount(7);
+    await expect(main(page).getByRole('list', { name: 'Gatitos' }).getByRole('listitem')).toHaveCount(11);
   });
 });

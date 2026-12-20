@@ -91,8 +91,8 @@ function FieldControl({ field, register, control: formControl, errors, snapshot,
   } else if (field.type === 'number') {
     control = <input type="number" min={0} step="any" inputMode="decimal" className="control" {...shared} />;
   } else {
-    const type = field.type === 'tags' ? 'text' : (field.type ?? 'text');
-    const placeholder = field.type === 'url' ? 'https://' : field.type === 'tags' ? 'moda, urgente' : undefined;
+    const type = field.type === 'tags' || field.type === 'duet' ? 'text' : (field.type ?? 'text');
+    const placeholder = field.type === 'url' ? 'https://' : field.type === 'duet' ? 'aibo://task/…' : field.type === 'tags' ? 'moda, urgente' : undefined;
     control = <input type={type} placeholder={placeholder} className="control" {...shared} />;
   }
   return (
@@ -122,7 +122,15 @@ function QuotePreview({ control }: { control: Control<Values> }) {
   const n = (key: string) => Number(v[key]) || 0;
   const optional = (key: string) => (v[key] === '' || v[key] == null ? undefined : Number(v[key]));
   const quote = calculateQuote(
-    { priceUSD: n('priceUSD'), shippingUSD: n('shippingUSD'), weightLb: n('weightLb'), shippingRate: optional('shippingRate'), extraUSD: n('extraUSD'), fx: optional('fx'), marginPercent: n('marginPercent') },
+    {
+      priceUSD: n('priceUSD'),
+      shippingUSD: n('shippingUSD'),
+      weightLb: n('weightLb'),
+      shippingRate: optional('shippingRate'),
+      extraUSD: n('extraUSD'),
+      fx: optional('fx'),
+      marginPercent: n('marginPercent'),
+    },
     settings,
   );
   return (
@@ -157,7 +165,16 @@ export function RecordForm({ collection, id, overrides, onClose }: { collection:
       <form onSubmit={submit} noValidate>
         <div className="grid gap-4 p-5 sm:grid-cols-2">
           {def.fields.map((field) => (
-            <FieldControl key={field.name} field={field} register={register} control={control} errors={formState.errors} snapshot={snapshot} value={watch(field.name)} recordId={record ? id : undefined} />
+            <FieldControl
+              key={field.name}
+              field={field}
+              register={register}
+              control={control}
+              errors={formState.errors}
+              snapshot={snapshot}
+              value={watch(field.name)}
+              recordId={record ? id : undefined}
+            />
           ))}
         </div>
         {collection === 'orders' && <QuotePreview control={control} />}
