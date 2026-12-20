@@ -8,6 +8,11 @@ const card = (page: Page, name: string) => main(page).getByRole('list', { name: 
 const floor = (page: Page) => main(page).getByRole('group', { name: /Piso de oficinas/ });
 const office = (page: Page, name: RegExp) => floor(page).getByRole('button', { name });
 
+// En las pruebas el 3D se dibuja por software y va muy lento: se usa el piso dibujado, salvo en «piso en 3D».
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.getItem('lia-os.hub-3d') || localStorage.setItem('lia-os.hub-3d', 'off'));
+});
+
 test.describe('vista de lista', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('lia-os.hub-view', 'list'));
@@ -171,5 +176,20 @@ test.describe('conexión con Duet', () => {
     const ficha = page.getByRole('dialog', { name: 'Oficina de Simit' });
     await ficha.getByRole('button', { name: 'Copiar instrucción para Duet' }).click();
     await expect(page.getByText(/Pega la instrucción en la tarea de Simit en Duet|No se pudo copiar/)).toBeVisible();
+  });
+});
+
+test.describe('piso en 3D', () => {
+  test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || Boolean(isMobile), 'Una sola corrida: el 3D por software es lento.');
+
+  test('las oficinas se abren desde sus letreros, que son botones', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('lia-os.hub-3d', 'force'));
+    await page.goto('#/hub');
+    await main(page).getByRole('button', { name: 'Añadir mis proyectos' }).first().click();
+    await expect(floor(page).locator('canvas')).toHaveCount(1);
+    await expect(floor(page).getByRole('button', { name: /^Oficina de / })).toHaveCount(11);
+    await office(page, /Oficina de Simit/).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Oficina de Simit' })).toBeVisible();
   });
 });

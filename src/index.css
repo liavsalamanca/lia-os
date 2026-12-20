@@ -237,3 +237,58 @@
     transform: scale(1.12);
   }
 }
+
+/* Letreros del piso 3D: botones sobre la escena */
+.hub3d-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hub3d-label {
+  pointer-events: auto;
+  position: relative;
+  display: grid;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  padding: 1px 7px;
+  text-align: center;
+  line-height: 1.15;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.12);
+  cursor: pointer;
+}
+.hub3d-label:hover,
+.hub3d-label:focus-visible {
+  border-color: var(--wine);
+  outline: 2px solid var(--wine);
+  outline-offset: 1px;
+}
+.hub3d-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 12px;
+  color: var(--ink);
+}
+.hub3d-sub {
+  font-size: 9px;
+  color: var(--muted);
+}
+.hub3d-alert {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--wine);
+  color: var(--wine-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .hub3d-sub {
+    display: none;
+  }
+}

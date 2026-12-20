@@ -1,5 +1,5 @@
 import { Building2, LayoutGrid, MessageCircle, Plug, Plus, Sparkles } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getStore, useData } from '../app/store';
 import { useUI } from '../app/ui';
 import type { Agent } from '../data/schema';
@@ -9,6 +9,48 @@ import { furFor, Playground, WaitingCat } from './hubArt';
 import { ConnectDuet, CopyButton, duetInstruction, useHubKey } from './hubConnect';
 import { moodOf, OfficeFloor, type FloorTarget } from './hubFloor';
 import { RowActions } from './shared';
+
+// Three.js solo se descarga al entrar al piso en 3D.
+const Floor3D = lazy(() => import('./hub3d'));
+
+/**
+ * ¿Hay tarjeta gráfica para el 3D? Sin ella (dibujo por software) la escena
+ * iría lenta y gastaría batería: se muestra el piso dibujado.
+ */
+function supports3D() {
+  try {
+    const choice = localStorage.getItem('lia-os.hub-3d');
+    if (choice === 'force') return true;
+    if (choice === 'off') return false;
+    const canvas = document.createElement('canvas');
+    const gl = (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) as WebGLRenderingContext | null;
+    if (!gl) return false;
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return !/swiftshader|llvmpipe|softpipe|software/i.test(renderer);
+  } catch {
+    return false;
+  }
+}
+
+/** Tema y movimiento reducido actuales, para la escena 3D. */
+function useLook() {
+  const read = () => ({ dark: document.documentElement.dataset.theme === 'dark', reduced: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false });
+  const [look, setLook] = useState(read);
+  useEffect(() => {
+    const update = () => setLook(read());
+    const observer = new MutationObserver(update);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    media?.addEventListener('change', update);
+    return () => {
+      observer.disconnect();
+      media?.removeEventListener('change', update);
+    };
+  }, []);
+  return look;
+}
 
 type View = 'office' | 'list';
 const VIEW_KEY = 'lia-os.hub-view';
@@ -166,6 +208,8 @@ function Office({ agents }: { agents: Agent[] }) {
   const { openForm } = useUI();
   const [ref, width] = useWidth();
   const [open, setOpen] = useState<FloorTarget | null>(null);
+  const [threeD] = useState(supports3D);
+  const look = useLook();
   const waiting = agents.filter(isWaiting);
   const layout = width < 560 ? 'stairs' : width < 900 ? 3 : bestColumns(agents.length);
   const agent = open?.kind === 'agent' ? agents.find((a) => a.id === open.id) : undefined;
@@ -175,6 +219,7 @@ function Office({ agents }: { agents: Agent[] }) {
     if (open?.kind === 'agent' && !agent) setOpen(null);
   }, [open, agent]);
 
+  const selectedKey = open?.kind === 'agent' ? open.id : open?.kind === 'meeting' ? 'meeting' : null;
   const show = (target: FloorTarget) => (target.kind === 'free' ? openForm('agents') : setOpen(target));
 
   return (
@@ -185,8 +230,14 @@ function Office({ agents }: { agents: Agent[] }) {
           <span className="text-muted"> · Toca para verlos</span>
         </button>
       )}
-      <p className="mb-2 text-[13px] text-muted">Toca una oficina para ver a su gatito.</p>
-      <OfficeFloor agents={agents} layout={layout} selected={open?.kind === 'agent' ? open.id : open?.kind === 'meeting' ? 'meeting' : null} onOpen={show} />
+      <p className="mb-2 text-[13px] text-muted">{threeD ? 'Gira el piso con el dedo, acércate con dos y toca una oficina para ver a su gatito.' : 'Toca una oficina para ver a su gatito.'}</p>
+      {threeD ? (
+        <Suspense fallback={<OfficeFloor agents={agents} layout={layout} selected={selectedKey} onOpen={show} />}>
+          <Floor3D agents={agents} cols={width < 900 ? 3 : bestColumns(agents.length)} selected={selectedKey} onOpen={show} reducedMotion={look.reduced} dark={look.dark} />
+        </Suspense>
+      ) : (
+        <OfficeFloor agents={agents} layout={layout} selected={selectedKey} onOpen={show} />
+      )}
       {agent && (
         <Dialog title={`Oficina de ${agent.name}`} onClose={() => setOpen(null)} size="sm">
           <AgentDetails agent={agent} />
