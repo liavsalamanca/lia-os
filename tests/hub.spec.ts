@@ -153,3 +153,23 @@ test.describe('vista de oficina', () => {
     await expect(main(page).getByRole('list', { name: 'Gatitos' }).getByRole('listitem')).toHaveCount(11);
   });
 });
+
+test.describe('conexión con Duet', () => {
+  test('sin sesión en la nube, explica que primero hay que sincronizar', async ({ page }) => {
+    await page.goto('#/hub');
+    await main(page).getByRole('button', { name: 'Conectar con Duet' }).click();
+    await expect(page.getByRole('dialog', { name: 'Conectar con Duet' })).toContainText('Primero inicia sesión');
+  });
+
+  test('con la clave en este dispositivo, cada gatito copia su instrucción', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => undefined);
+    await page.addInitScript(() => localStorage.setItem('lia-os.hub-key', JSON.stringify({ key: 'k'.repeat(43), endpoint: 'https://ejemplo.supabase.co/functions/v1/hub-update' })));
+    await page.goto('#/hub');
+    await expect(main(page).getByRole('button', { name: 'Duet conectado' })).toBeVisible();
+    await main(page).getByRole('button', { name: 'Añadir mis proyectos' }).first().click();
+    await office(page, /Oficina de Simit/).click();
+    const ficha = page.getByRole('dialog', { name: 'Oficina de Simit' });
+    await ficha.getByRole('button', { name: 'Copiar instrucción para Duet' }).click();
+    await expect(page.getByText(/Pega la instrucción en la tarea de Simit en Duet|No se pudo copiar/)).toBeVisible();
+  });
+});

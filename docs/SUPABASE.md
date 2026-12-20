@@ -96,6 +96,20 @@ En el iPhone abre **Calendario → Calendarios → ⓘ** junto al calendario, ac
 - La función solo acepta direcciones de `icloud.com` y exige tu sesión.
 - Los eventos de Apple se ven en LIA OS, pero se editan en Apple. Se leen al abrir la app y cada 10 minutos, y cada dispositivo guarda su copia sin subirla a la nube.
 
+## Hub: avisos desde Claude Duet
+
+Los agentes de Duet cambian el estado de su gatito con la función `hub-update`. Usa la clave del Hub, no una sesión.
+
+### Una sola vez
+
+1. **Tabla:** en **SQL Editor → New query**, pega `supabase/migrations/20261220000000_hub_keys.sql` y pulsa **Run**. Puedes ejecutarlo más de una vez.
+2. **Función:** se publica sola al fusionar, con el mismo token de despliegue del calendario.
+3. **En LIA OS:** Hub → **Conectar con Duet** → **Crear clave del Hub**. Después, en la oficina de cada gatito, **Copiar instrucción para Duet** y pégala en su tarea.
+
+- En la nube solo se guarda el hash de la clave. La clave en claro queda solo en el dispositivo donde la creaste.
+- La clave solo cambia el estado y el pedido de tus gatitos: no lee ni borra nada más.
+- Si se filtra, crea una nueva o pulsa **Desconectar**.
+
 ## Cómo funciona
 
 - La app guarda primero en el dispositivo. Sin internet sigue funcionando y envía los cambios al volver.

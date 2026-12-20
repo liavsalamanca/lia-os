@@ -219,6 +219,32 @@ class Cloud {
     if (error) throw new Error('No se pudo desactivar el enlace.');
   }
 
+  /** Fecha de la clave del Hub activa, o null si no hay. */
+  async hubKeyCreatedAt(): Promise<string | null> {
+    const { data, error } = await this.client!.from('hub_keys').select('created_at').maybeSingle();
+    if (error) throw new Error('No se pudo consultar la conexión con Duet. Revisa que la tabla hub_keys exista en Supabase.');
+    return (data?.created_at as string | undefined) ?? null;
+  }
+
+  /** Crea o reemplaza la clave del Hub. En la nube solo queda su hash. */
+  async createHubKey(): Promise<{ key: string; endpoint: string }> {
+    const { newToken, sha256Hex } = await import('../../supabase/functions/_shared/token.ts');
+    const key = newToken();
+    const row = { user_id: this.userId, token_hash: await sha256Hex(key), created_at: new Date().toISOString() };
+    const { error } = await this.client!.from('hub_keys').upsert(row, { onConflict: 'user_id' });
+    if (error) throw new Error('No se pudo crear la clave. Revisa que la tabla hub_keys exista en Supabase.');
+    return { key, endpoint: this.hubEndpoint() };
+  }
+
+  hubEndpoint() {
+    return `${URL}/functions/v1/hub-update`;
+  }
+
+  async deleteHubKey() {
+    const { error } = await this.client!.from('hub_keys').delete().eq('user_id', this.userId!);
+    if (error) throw new Error('No se pudo desconectar Duet.');
+  }
+
   /** Texto .ics del calendario de iCloud o Google, leído por la función del servidor. */
   async fetchAppleCalendar(url: string): Promise<string> {
     const { data, error } = await this.client!.functions.invoke<string>('calendar-import', { body: { url } });

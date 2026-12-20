@@ -120,3 +120,15 @@ describe('plano del piso de oficinas', () => {
     expect(floorPlan(0, 'stairs').offices).toEqual([]);
   });
 });
+
+describe('instrucción para Duet', async () => {
+  const { duetInstruction } = await import('../modules/hubConnect');
+  const text = duetInstruction('Simit', { key: 'k'.repeat(43), endpoint: 'https://x.supabase.co/functions/v1/hub-update' });
+
+  it('lleva el nombre del gatito, la dirección y la clave', () => {
+    expect(text).toContain('eres el gatito «Simit»');
+    expect(text).toContain(`'x-hub-key: ${'k'.repeat(43)}'`);
+    expect(text).toContain('"gatito": "Simit"');
+    expect(text).toContain("curl -s -X POST 'https://x.supabase.co/functions/v1/hub-update'");
+  });
+});

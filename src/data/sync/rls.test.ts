@@ -26,6 +26,7 @@ const SUPABASE_STUB = `
 
 const REALTIME = 'supabase/migrations/20261103000000_records_realtime.sql';
 const FEEDS = 'supabase/migrations/20261104000000_calendar_feeds.sql';
+const HUB_KEYS = 'supabase/migrations/20261220000000_hub_keys.sql';
 
 async function as<T>(role: 'anon' | 'authenticated', user: string, run: () => Promise<T>) {
   await db.exec(`set request.jwt.claim.sub = '${user}'; set role ${role};`);
@@ -46,6 +47,7 @@ beforeAll(async () => {
   await db.exec(await readFile('supabase/migrations/20261101000000_records.sql', 'utf8'));
   await db.exec(await readFile(REALTIME, 'utf8'));
   await db.exec(await readFile(FEEDS, 'utf8'));
+  await db.exec(await readFile(HUB_KEYS, 'utf8'));
   await insert(A, 'a1');
   await insert(B, 'b1');
 });
@@ -108,8 +110,7 @@ describe('resolución de versiones en el servidor', () => {
 });
 
 describe('tiempo real', () => {
-  const published = async () =>
-    (await db.query(`select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'records'`)).rows.length;
+  const published = async () => (await db.query(`select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'records'`)).rows.length;
 
   it('la tabla queda publicada y repetir la migración no falla', async () => {
     expect(await published()).toBe(1);
@@ -161,5 +162,31 @@ describe('enlaces de calendario', () => {
   it('repetir la migración no falla ni borra enlaces', async () => {
     await db.exec(await readFile(FEEDS, 'utf8'));
     expect((await feeds()).rows).toHaveLength(2);
+  });
+});
+
+describe('claves del Hub', () => {
+  const keys = () => db.query<{ user_id: string; token_hash: string }>('select user_id, token_hash from public.hub_keys order by user_id');
+
+  beforeAll(async () => {
+    await as('authenticated', A, () => db.query('insert into public.hub_keys (token_hash) values ($1)', ['1'.repeat(64)]));
+    await as('authenticated', B, () => db.query('insert into public.hub_keys (token_hash) values ($1)', ['2'.repeat(64)]));
+  });
+
+  it('cada persona ve y cambia solo su clave', async () => {
+    expect((await as('authenticated', A, keys)).rows).toEqual([{ user_id: A, token_hash: '1'.repeat(64) }]);
+    await as('authenticated', A, () => db.query('update public.hub_keys set token_hash = $1', ['3'.repeat(64)]));
+    expect((await keys()).rows.map((r) => r.token_hash)).toEqual(['3'.repeat(64), '2'.repeat(64)]);
+  });
+
+  it('nadie crea una clave a nombre de otra persona, ni sin sesión', async () => {
+    await expect(as('authenticated', A, () => db.query('insert into public.hub_keys (user_id, token_hash) values ($1, $2)', [B, '4'.repeat(64)]))).rejects.toThrow();
+    await expect(as('anon', '', keys)).rejects.toThrow();
+  });
+
+  it('solo acepta un hash, y repetir la migración no borra claves', async () => {
+    await expect(as('authenticated', A, () => db.query('update public.hub_keys set token_hash = $1', ['clave-en-claro']))).rejects.toThrow();
+    await db.exec(await readFile(HUB_KEYS, 'utf8'));
+    expect((await keys()).rows).toHaveLength(2);
   });
 });

@@ -1,6 +1,6 @@
 name: Funciones de Supabase
 
-# Publica las funciones del calendario al fusionar cambios en ellas, o a mano desde Actions.
+# Publica las funciones del calendario y del Hub al fusionar cambios en ellas, o a mano desde Actions.
 on:
   push:
     branches: [main]
@@ -37,9 +37,10 @@ jobs:
         with:
           version: 2.120.0
       # Apple Calendar no envía sesión: el acceso lo da el enlace privado.
-      # calendar-import comprueba la sesión dentro de la función.
+      # calendar-import comprueba la sesión dentro de la función; hub-update usa la clave del Hub.
       - name: Publicar funciones
         if: steps.config.outputs.ready == 'true'
         run: |
           supabase functions deploy calendar-feed --no-verify-jwt --project-ref "$PROJECT_REF"
           supabase functions deploy calendar-import --no-verify-jwt --project-ref "$PROJECT_REF"
+          supabase functions deploy hub-update --no-verify-jwt --project-ref "$PROJECT_REF"

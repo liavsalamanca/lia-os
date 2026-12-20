@@ -8,3 +8,7 @@ verify_jwt = false
 # Comprueba la sesión dentro de la función, compatible con las claves nuevas de Supabase.
 [functions.calendar-import]
 verify_jwt = false
+
+# Los agentes de Claude Duet no tienen sesión: el acceso lo da la clave del Hub.
+[functions.hub-update]
+verify_jwt = false
