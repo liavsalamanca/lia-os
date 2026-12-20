@@ -1,4 +1,4 @@
-import { Building2, LayoutGrid, MessageCircle, Plus, Sparkles } from 'lucide-react';
+import { Building2, LayoutGrid, MessageCircle, Plug, Plus, Sparkles } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getStore, useData } from '../app/store';
 import { useUI } from '../app/ui';
@@ -6,6 +6,7 @@ import type { Agent } from '../data/schema';
 import { Button, Chip, Dialog, EmptyState, Note, PageHeader, Progress, Section } from '../design';
 import { agentProgress, duetLink, isWaiting, NEEDS_ANSWER, NEEDS_PERMISSION, STATUSES, zoneOf } from '../domain/hub';
 import { furFor, Playground, WaitingCat } from './hubArt';
+import { ConnectDuet, CopyButton, duetInstruction, useHubKey } from './hubConnect';
 import { moodOf, OfficeFloor, type FloorTarget } from './hubFloor';
 import { RowActions } from './shared';
 
@@ -87,6 +88,7 @@ function AgentDetails({ agent }: { agent: Agent }) {
   const data = useData();
   const { openForm, attempt } = useUI();
   const progress = agentProgress(agent, data);
+  const hubKey = useHubKey();
 
   // Pedir permiso o respuesta abre la ficha para escribir qué necesita.
   const changeStatus = (status: string) => {
@@ -124,6 +126,11 @@ function AgentDetails({ agent }: { agent: Agent }) {
         </label>
         <RowActions collection="agents" id={agent.id} />
       </div>
+      {hubKey && (
+        <div>
+          <CopyButton text={duetInstruction(agent.name, hubKey)} label="Copiar instrucción para Duet" done={`Pega la instrucción en la tarea de ${agent.name} en Duet`} />
+        </div>
+      )}
     </div>
   );
 }
@@ -226,6 +233,8 @@ export default function Hub() {
   const { agents } = useData();
   const { openForm, attempt, toast } = useUI();
   const [view, setView] = useState<View>(readView);
+  const [connecting, setConnecting] = useState(false);
+  const hubKey = useHubKey();
   const waiting = agents.filter(isWaiting);
   const addTemplates = () =>
     attempt(async () => {
@@ -250,6 +259,9 @@ export default function Hub() {
         subtitle="Cada gatito trabaja en uno de tus proyectos en Claude Duet."
         action={
           <>
+            <Button onClick={() => setConnecting(true)}>
+              <Plug size={16} aria-hidden /> {hubKey ? 'Duet conectado' : 'Conectar con Duet'}
+            </Button>
             <Button onClick={addTemplates}>
               <Sparkles size={16} aria-hidden /> Añadir mis proyectos
             </Button>
@@ -282,7 +294,12 @@ export default function Hub() {
           action={<Button onClick={addTemplates}>Añadir mis proyectos</Button>}
         />
       )}
-      <Note>LIA OS no lee Claude Duet por su cuenta: cuando un agente te pida algo allí, cambia el estado de su gatito para que pase a la sala de juntas.</Note>
+      {connecting && <ConnectDuet onClose={() => setConnecting(false)} firstName={agents[0]?.name ?? 'Canela'} />}
+      <Note>
+        {hubKey
+          ? 'Tus agentes de Duet avisan a su gatito con la instrucción que pegaste en cada tarea. También puedes cambiar el estado a mano.'
+          : 'Conecta Duet para que tus agentes avisen solos a su gatito. Mientras tanto, cambia el estado a mano cuando un agente te pida algo.'}
+      </Note>
     </>
   );
 }
